@@ -1,0 +1,41 @@
+service:
+  name: GHA Showcase
+  identifier: gha_showcase
+  orgIdentifier: acme_corp
+  projectIdentifier: web_apps
+  description: Built by GitHub Actions (scarolan/harness-gha-demo), deployed by Harness
+  tags:
+    ci: github-actions
+  serviceDefinition:
+    type: Kubernetes
+    spec:
+      manifests:
+        - manifest:
+            identifier: showcase
+            type: K8sManifest
+            spec:
+              store:
+                type: Github
+                spec:
+                  connectorRef: org.github
+                  gitFetchType: Branch
+                  repoName: scarolan/harness-gha-demo
+                  branch: main
+                  paths:
+                    - deploy/manifests
+              valuesPaths:
+                - deploy/values.yaml
+              skipResourceVersioning: false
+              enableDeclarativeRollback: false
+      artifacts:
+        primary:
+          primaryArtifactRef: showcase
+          sources:
+            - identifier: showcase
+              type: DockerRegistry
+              spec:
+                # The org connector holds the host (scdemo.harness.io), so the path is relative
+                connectorRef: org.harness_artifact_registry
+                imagePath: oci/gha-demo/showcase
+                # The tag GitHub Actions just pushed, passed in by the trigger
+                tag: <+pipeline.variables.image_tag>

@@ -1,0 +1,10 @@
+# The deploy targets on whatever cluster org.k8s_local points at (Rancher Desktop on the
+# laptop). scripts/setup.sh applies them. They belong in se-account-setup-scdemo's
+# delegate/namespaces.yaml too, with the other demos' namespaces.
+apiVersion: v1
+kind: Namespace
+metadata: { name: gha-demo-dev, labels: { app.kubernetes.io/managed-by: harness-gha-demo } }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: gha-demo-prod, labels: { app.kubernetes.io/managed-by: harness-gha-demo } }

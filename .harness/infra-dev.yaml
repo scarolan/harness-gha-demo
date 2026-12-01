@@ -1,0 +1,13 @@
+infrastructureDefinition:
+  name: GHA Demo Dev
+  identifier: gha_demo_dev
+  orgIdentifier: acme_corp
+  projectIdentifier: web_apps
+  environmentRef: dev
+  deploymentType: Kubernetes
+  type: KubernetesDirect
+  allowSimultaneousDeployments: false
+  spec:
+    connectorRef: org.k8s_local
+    namespace: gha-demo-dev
+    releaseName: showcase

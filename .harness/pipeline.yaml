@@ -1,0 +1,257 @@
+pipeline:
+  name: GitHub Actions CI to Harness CD
+  identifier: gha_demo
+  orgIdentifier: acme_corp
+  projectIdentifier: web_apps
+  description: |-
+    GitHub Actions (scarolan/harness-gha-demo) tests, builds and pushes the image to Harness
+    Artifact Registry, then calls this pipeline's webhook trigger with the tag. Harness takes
+    it from there: canary to dev with health checks and automatic rollback, an approval, prod.
+  tags:
+    ci: github-actions
+  # Shell Script steps run on the laptop's delegate, the only one that resolves the local
+  # cluster's DNS
+  delegateSelectors:
+    - se-delegate
+  variables:
+    - name: image_tag
+      type: String
+      description: The image tag GitHub Actions pushed to HAR (gha-<run number>)
+      required: true
+      value: <+input>
+    - name: git_sha
+      type: String
+      description: The commit GitHub Actions built
+      required: false
+      value: <+input>.default(manual run)
+    - name: ci_run_url
+      type: String
+      description: The GitHub Actions run that built the image
+      required: false
+      value: <+input>.default(none)
+  stages:
+    - stage:
+        name: Deploy to Dev
+        identifier: deploy_dev
+        description: Canary first, then the rest, with health checks; rolls back on failure
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          service:
+            serviceRef: gha_showcase
+          environment:
+            environmentRef: dev
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: gha_demo_dev
+          execution:
+            steps:
+              - step:
+                  type: ShellScript
+                  name: Build from GitHub Actions
+                  identifier: build_provenance
+                  timeout: 1m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    source:
+                      type: Inline
+                      spec:
+                        script: |-
+                          echo "Harness didn't build this image. GitHub Actions did:"
+                          echo "  image:  <+artifacts.primary.image>"
+                          echo "  commit: <+pipeline.variables.git_sha>"
+                          echo "  run:    <+pipeline.variables.ci_run_url>"
+                          echo "Harness takes it from here: canary, health checks, approval, prod."
+                    environmentVariables: []
+                    outputVariables: []
+              - step:
+                  type: K8sCanaryDeploy
+                  name: Canary deploy
+                  identifier: canary_deploy
+                  timeout: 10m
+                  spec:
+                    instanceSelection:
+                      type: Count
+                      spec:
+                        count: 1
+                    skipDryRun: false
+              - step:
+                  type: ShellScript
+                  name: Canary health check
+                  identifier: canary_health_check
+                  timeout: 3m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    source:
+                      type: Inline
+                      spec:
+                        script: |-
+                          # Every pod answers through the Service, the canary included. Any
+                          # unhealthy answer fails the step, and the stage rolls back.
+                          url="http://showcase.<+infra.namespace>.svc.cluster.local/health"
+                          echo "Checking $url from $(hostname)"
+                          for i in $(seq 1 20); do
+                            code=$(curl --noproxy '*' -s -o /tmp/health -w '%{http_code}' --max-time 3 "$url")
+                            # 000 means no connection yet (endpoints still settling): retry briefly
+                            tries=0
+                            while [ "$code" = "000" ] && [ $tries -lt 5 ]; do
+                              sleep 2; tries=$((tries + 1))
+                              code=$(curl --noproxy '*' -s -o /tmp/health -w '%{http_code}' --max-time 3 "$url")
+                            done
+                            echo "check $i: HTTP $code $(cat /tmp/health 2>/dev/null)"
+                            if [ "$code" != "200" ]; then
+                              echo "Unhealthy release: rolling back"
+                              exit 1
+                            fi
+                            sleep 1
+                          done
+                          echo "20 of 20 health checks passed"
+                    environmentVariables: []
+                    outputVariables: []
+              - step:
+                  type: K8sCanaryDelete
+                  name: Canary delete
+                  identifier: canary_delete
+                  timeout: 10m
+                  spec: {}
+              - step:
+                  type: K8sRollingDeploy
+                  name: Rolling deploy
+                  identifier: rolling_deploy
+                  timeout: 10m
+                  spec:
+                    skipDryRun: false
+                    pruningEnabled: false
+              - step:
+                  type: ShellScript
+                  name: Health check
+                  identifier: health_check
+                  timeout: 3m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    source:
+                      type: Inline
+                      spec:
+                        script: |-
+                          url="http://showcase.<+infra.namespace>.svc.cluster.local/health"
+                          echo "Checking $url from $(hostname)"
+                          for i in $(seq 1 10); do
+                            code=$(curl --noproxy '*' -s -o /tmp/health -w '%{http_code}' --max-time 3 "$url")
+                            echo "check $i: HTTP $code $(cat /tmp/health 2>/dev/null)"
+                            [ "$code" = "200" ] || { echo "Unhealthy release: rolling back"; exit 1; }
+                            sleep 1
+                          done
+                          echo "10 of 10 health checks passed"
+                    environmentVariables: []
+                    outputVariables: []
+            rollbackSteps:
+              - step:
+                  type: K8sCanaryDelete
+                  name: Canary delete
+                  identifier: rollback_canary_delete
+                  timeout: 10m
+                  spec: {}
+              - step:
+                  type: K8sRollingRollback
+                  name: Rolling rollback
+                  identifier: rolling_rollback
+                  timeout: 10m
+                  spec:
+                    pruningEnabled: false
+        failureStrategies:
+          - onFailure:
+              errors:
+                - AllErrors
+              action:
+                type: StageRollback
+    - stage:
+        name: Approve for Production
+        identifier: approve_prod
+        type: Approval
+        spec:
+          execution:
+            steps:
+              - step:
+                  type: HarnessApproval
+                  name: Approve for Production
+                  identifier: approve_prod
+                  timeout: 1d
+                  spec:
+                    approvalMessage: |-
+                      <+pipeline.variables.image_tag> passed its canary and health checks in dev.
+                      Built by GitHub Actions: <+pipeline.variables.ci_run_url>
+                      Commit: <+pipeline.variables.git_sha>
+                      Approve the release to production?
+                    includePipelineExecutionHistory: true
+                    isAutoRejectEnabled: false
+                    approvers:
+                      userGroups:
+                        - org.release_managers
+                        - _project_all_users
+                      minimumCount: 1
+                      disallowPipelineExecutor: false
+                    approverInputs: []
+    - stage:
+        name: Deploy to Prod
+        identifier: deploy_prod
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          service:
+            useFromStage:
+              stage: deploy_dev
+          environment:
+            environmentRef: prod
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: gha_demo_prod
+          execution:
+            steps:
+              - step:
+                  type: K8sRollingDeploy
+                  name: Rolling deploy
+                  identifier: rolling_deploy_prod
+                  timeout: 10m
+                  spec:
+                    skipDryRun: false
+                    pruningEnabled: false
+              - step:
+                  type: ShellScript
+                  name: Health check
+                  identifier: health_check_prod
+                  timeout: 3m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    source:
+                      type: Inline
+                      spec:
+                        script: |-
+                          url="http://showcase.<+infra.namespace>.svc.cluster.local/health"
+                          echo "Checking $url from $(hostname)"
+                          for i in $(seq 1 10); do
+                            code=$(curl --noproxy '*' -s -o /tmp/health -w '%{http_code}' --max-time 3 "$url")
+                            echo "check $i: HTTP $code $(cat /tmp/health 2>/dev/null)"
+                            [ "$code" = "200" ] || { echo "Unhealthy release: rolling back"; exit 1; }
+                            sleep 1
+                          done
+                          echo "10 of 10 health checks passed"
+                    environmentVariables: []
+                    outputVariables: []
+            rollbackSteps:
+              - step:
+                  type: K8sRollingRollback
+                  name: Rolling rollback
+                  identifier: rolling_rollback_prod
+                  timeout: 10m
+                  spec:
+                    pruningEnabled: false
+        failureStrategies:
+          - onFailure:
+              errors:
+                - AllErrors
+              action:
+                type: StageRollback

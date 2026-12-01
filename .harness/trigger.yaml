@@ -1,0 +1,30 @@
+trigger:
+  name: GitHub Actions
+  identifier: github_actions
+  description: The last step of .github/workflows/ci.yml calls this with the tag it pushed
+  enabled: true
+  orgIdentifier: acme_corp
+  projectIdentifier: web_apps
+  pipelineIdentifier: gha_demo
+  tags:
+    ci: github-actions
+  source:
+    type: Webhook
+    spec:
+      type: Custom
+      spec:
+        payloadConditions: []
+        headerConditions: []
+  inputYaml: |
+    pipeline:
+      identifier: gha_demo
+      variables:
+        - name: image_tag
+          type: String
+          value: <+trigger.payload.image_tag>
+        - name: git_sha
+          type: String
+          value: <+trigger.payload.git_sha>
+        - name: ci_run_url
+          type: String
+          value: <+trigger.payload.ci_run_url>

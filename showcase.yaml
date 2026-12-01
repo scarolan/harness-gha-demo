@@ -1,0 +1,31 @@
+# ============================================================================
+#  sda-showcase: this file is the whole customization.
+#  Commit a change to main: GitHub Actions builds it, Harness ships it.
+# ============================================================================
+
+# Pick your app: "ticker" (a live market board) or "billboard" (an LED team billboard)
+flavor: ticker
+
+# The release number shown on the page. Bump it every time you ship a change.
+version: 1.0.0
+
+# Your name, or your team's name
+name: "My Trading Desk"
+tagline: "Built by GitHub Actions, shipped by Harness"
+
+# Your brand color, as a six-digit hex code in quotes, like "#00ADE4"
+accent: "#00ADE4"
+# An emoji by name: rocket, fire, tada, chart, moneybag, robot, unicorn, trophy...
+# Every name is in internal/brand/emoji.json
+emoji: rocket
+
+# billboard only: the scrolling message
+message: "Hello from Harness!"
+
+# ticker only: 1 to 8 symbols. FX pairs (USDJPY), crypto (BTCUSD), or anything you like.
+symbols: [USDJPY, EURUSD, GBPUSD, AUDUSD, BTCUSD]
+
+# Release health. false ships a build whose /health returns 503: GitHub Actions passes it
+# (the unit tests are green), and Harness's canary health check catches it and rolls back.
+release:
+  healthy: true
