@@ -1,7 +1,7 @@
 # Talk track: GitHub Actions for CI, Harness for CD
 
 **For:** a team that has standardized on GitHub and GitHub Actions and wants to know whether
-Harness asks them to give that up. It doesn't. About 15 minutes, presenter driving.
+Harness asks them to give that up. It doesn't. About 17 minutes, presenter driving.
 
 **The one sentence:** GitHub Actions tells you the build works. Harness tells you the release
 works, and undoes it by itself when it doesn't.
@@ -44,12 +44,38 @@ works, and undoes it by itself when it doesn't.
   had to know how to roll back."
 - Ship the fix (`healthy: true`, bump `version`) if there's time.
 
+## Act 3b: "Watch me delete the approval" (2 min)
+
+- In the Harness pipeline studio, delete the **Approve for Production** stage and click
+  **Save**.
+- **Say:** "I'm the pipeline owner. Let me just skip that approval to go faster."
+- Harness refuses the save. The policy panel shows `Require Approval Before Prod` failed with
+  *"Stage 'Deploy to Prod' deploys to production but no approval stage precedes it."*
+- **Say:** "That rule isn't in this pipeline. It's an account-wide OPA policy the platform team
+  owns, and it's evaluated on every pipeline save in every project. Nobody had to remember to
+  add it here, and turning it off takes account-level governance permissions, not pipeline
+  edit rights."
+- Discard the change (don't save). Nothing about the pipeline has changed.
+- If asked: the same panel shows a *warning* from an org policy that wants a security scan
+  stage. Warnings inform and errors block, so a platform team can roll a rule out as a warning
+  first.
+
+**Aside: the audit trail (30 sec).** Open Account Settings → **Audit Trail** and filter to
+`gha_demo`.
+- **Say:** "Everything you've seen is governed and recorded. Every change to a pipeline,
+  policy, service, environment or connector lands here: who, when, and what changed."
+- Point at the pipeline's entries. Then open Governance → **Evaluations**: the save we just
+  tried is there too, with the policy that refused it, the user who tried, and when. A refused
+  change never reaches the audit trail because nothing changed, so it's recorded here instead.
+- The run itself carries its own record: what triggered it (the GitHub Actions webhook), who
+  approved it and when. One trail from commit to prod.
+
 ## Act 4: Where this goes (2 min)
 
 - The same pipeline points at their clusters by swapping the infrastructure definition: EKS,
   AKS, GKE or on-prem, through a delegate inside their network.
-- Things to add without touching their CI: OPA policy on every pipeline change, verification
-  against their monitoring, feature flags for a release that needs a kill switch, and the
+- Things to add without touching their CI: more OPA policy (image provenance, required
+  stages, freeze windows), verification against their monitoring, feature flags for a release that needs a kill switch, and the
   Software Delivery Agent, which can author this pipeline from a prompt.
 - If they later want Harness CI too, it's a stage in the same pipeline. Their call, not a
   prerequisite.

@@ -42,6 +42,9 @@ Delegates), and the last run has been approved, so prod is live.
    green (nothing in CI can tell), Harness's canary health check gets a 503, and the stage
    rolls itself back. Only the one canary pod ever ran the bad build, and prod was never touched.
 6. Set `healthy: true` again, bump `version`, and commit to ship the fix.
+7. **Policy.** In the pipeline studio, delete the **Approve for Production** stage and click
+   **Save**. The save is refused by the account-level OPA policy `require_approval_before_prod`
+   (policy set `account_pipeline_standards`). Discard the change.
 
 A run can also start by hand (**Run** in Harness): give `image_tag` a tag that's already in the
 registry, such as `gha-3`.
@@ -88,6 +91,18 @@ to the other demos, under identifiers of their own.
 6. **First run:** push to `main`, or run the workflow by hand (Actions → CI → Run workflow).
 
 ## Gotchas
+
+- **Policies on save.** Three policy sets are evaluated on every save of this pipeline, all
+  inherited and none defined in this repo: account `account_pipeline_standards` (errors,
+  including the prod-approval rule), org `org_deployment_governance` (a security-scan
+  *warning*, so every normal save shows one), and project `web_apps_deployment_standards`
+  (rollback steps, warning). Do the policy beat in the UI: `harness update pipeline` prints
+  "Updated" even when a policy refuses the save.
+- **Where things are recorded.** The account Audit Trail records configuration changes
+  (pipeline, policy, service, environment, trigger, connector). A refused save isn't in it,
+  since nothing changed: find it under Governance → Evaluations. Runs and approvals aren't
+  in scdemo's Audit Trail either (none in the last 7 days of `gha_demo` runs). Show those
+  on the execution itself.
 
 - **Architecture.** GitHub's runners are x86 and a Mac's Rancher Desktop is arm64. The
   Dockerfile cross-compiles the Go binary for each platform, so the multi-arch build needs no
