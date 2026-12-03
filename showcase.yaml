@@ -7,17 +7,17 @@
 flavor: ticker
 
 # The release number shown on the page. Bump it every time you ship a change.
-version: 1.1.1
+version: 1.2.0
 
 # Your name, or your team's name
-name: "My Trading Desk"
+name: "Dry Run Desk"
 tagline: "Built by GitHub Actions, shipped by Harness"
 
 # Your brand color, as a six-digit hex code in quotes, like "#00ADE4"
-accent: "#00ADE4"
+accent: "#7B2FF7"
 # An emoji by name: rocket, fire, tada, chart, moneybag, robot, unicorn, trophy...
 # Every name is in internal/brand/emoji.json
-emoji: rocket
+emoji: chart
 
 # billboard only: the scrolling message
 message: "Hello from Harness!"
