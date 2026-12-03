@@ -7,7 +7,7 @@
 flavor: ticker
 
 # The release number shown on the page. Bump it every time you ship a change.
-version: 1.2.0
+version: 1.3.0
 
 # Your name, or your team's name
 name: "Dry Run Desk"
@@ -28,4 +28,4 @@ symbols: [USDJPY, EURUSD, GBPUSD, AUDUSD, BTCUSD]
 # Release health. false ships a build whose /health returns 503: GitHub Actions passes it
 # (the unit tests are green), and Harness's canary health check catches it and rolls back.
 release:
-  healthy: true
+  healthy: false
