@@ -31,7 +31,6 @@ tofu -chdir=infra output -raw har_token >/dev/null 2>&1 || {
   exit 1
 }
 
-gh secret set HAR_USERNAME --repo "$repo" --body harness
 tofu -chdir=infra output -raw har_token | gh secret set HAR_TOKEN --repo "$repo"
 printf '%s' "$webhook_url" | gh secret set HARNESS_WEBHOOK_URL --repo "$repo"
 if [ "$api_key" = "--api-key" ]; then

@@ -6,7 +6,7 @@
 # rollback, the approval and prod.
 #
 # Repo secrets (scripts/set-github-secrets.sh sets them):
-#   HAR_USERNAME, HAR_TOKEN   a Harness service account token that can push to the gha-demo registry
+#   HAR_TOKEN                 a Harness service account token that can push to the gha-demo registry
 #   HARNESS_WEBHOOK_URL       the custom webhook URL of trigger github_actions
 #   HARNESS_API_KEY           optional: only if the account requires authorization on custom webhooks
 name: CI
@@ -49,7 +49,9 @@ jobs:
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.HAR_USERNAME }}
+          # Not a secret, and must not be one: GitHub masks every secret value in logs and run
+          # summaries, and masking "harness" breaks every Harness link the run prints
+          username: harness
           password: ${{ secrets.HAR_TOKEN }}
 
       # The Dockerfile cross-compiles, so both architectures build without emulation: arm64 for
