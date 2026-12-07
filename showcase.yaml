@@ -7,11 +7,11 @@
 flavor: ticker
 
 # The release number shown on the page. Bump it every time you ship a change.
-version: 1.3.1
+version: 1.3.2
 
 # Your name, or your team's name
-name: "My Trading Desk"
-tagline: "Built by GitHub Actions, shipped by Harness"
+name: "WallStreetBets"
+tagline: "No crying in the casino"
 
 # Your brand color, as a six-digit hex code in quotes, like "#00ADE4"
 accent: "#00ADE4"
