@@ -7,17 +7,17 @@
 flavor: ticker
 
 # The release number shown on the page. Bump it every time you ship a change.
-version: 1.3.3
+version: 1.3.4
 
 # Your name, or your team's name
-name: "WallStreetBets"
+name: "Demo Trading Desk"
 tagline: "Open 23/5 for trading"
 
 # Your brand color, as a six-digit hex code in quotes, like "#00ADE4"
 accent: "#00ADE4"
 # An emoji by name: rocket, fire, tada, chart, moneybag, robot, unicorn, trophy...
 # Every name is in internal/brand/emoji.json
-emoji: moneybag
+emoji: rocket
 
 # billboard only: the scrolling message
 message: "Hello from Harness!"
@@ -28,4 +28,4 @@ symbols: [USDJPY, EURUSD, GBPUSD, AUDUSD, BTCUSD]
 # Release health. false ships a build whose /health returns 503: GitHub Actions passes it
 # (the unit tests are green), and Harness's canary health check catches it and rolls back.
 release:
-  healthy: false
+  healthy: true
